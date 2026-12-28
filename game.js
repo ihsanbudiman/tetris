@@ -5,6 +5,16 @@
   const ROWS = 20;
   const BLOCK_SIZE = 30;
   const DROP_INTERVAL = 800;
+  const MIN_DROP_INTERVAL = 100;
+  const LEVEL_SPEEDUP = 70;
+  const LINES_PER_LEVEL = 10;
+  const HARD_DROP_POINTS = 2;
+  const LINE_SCORES = {
+    1: 100,
+    2: 300,
+    3: 500,
+    4: 800,
+  };
 
   const WALL_KICKS = [
     [0, 0],
@@ -174,6 +184,11 @@
   const playfieldCtx = playfieldCanvas.getContext("2d");
   const nextCanvas = document.getElementById("next-piece");
   const nextCtx = nextCanvas.getContext("2d");
+  const scoreElement = document.getElementById("score");
+  const levelElement = document.getElementById("level");
+  const gameOverElement = document.getElementById("game-over");
+  const finalScoreElement = document.getElementById("final-score");
+  const restartButton = document.getElementById("restart");
 
   const board = createBoard();
   const PIECE_TYPES = Object.keys(SHAPES);
@@ -182,9 +197,75 @@
   let gameOver = false;
   let dropCounter = 0;
   let lastTime = 0;
+  let score = 0;
+  let lines = 0;
+  let level = 1;
+  let nextPieceType = null;
 
   function randomPieceType() {
     return PIECE_TYPES[Math.floor(Math.random() * PIECE_TYPES.length)];
+  }
+
+  function getDropInterval(currentLevel = level) {
+    return Math.max(
+      MIN_DROP_INTERVAL,
+      DROP_INTERVAL - (currentLevel - 1) * LEVEL_SPEEDUP
+    );
+  }
+
+  function updateScoreDisplay() {
+    if (scoreElement) {
+      scoreElement.textContent = String(score);
+    }
+  }
+
+  function updateLevelDisplay() {
+    if (levelElement) {
+      levelElement.textContent = String(level);
+    }
+  }
+
+  function updateHud() {
+    updateScoreDisplay();
+    updateLevelDisplay();
+  }
+
+  function addScore(points) {
+    if (!points) {
+      return;
+    }
+    score += points;
+    updateScoreDisplay();
+  }
+
+  function handleLinesCleared(linesCleared) {
+    if (linesCleared <= 0) {
+      return;
+    }
+
+    addScore((LINE_SCORES[linesCleared] || 0) * level);
+    lines += linesCleared;
+
+    const nextLevel = Math.floor(lines / LINES_PER_LEVEL) + 1;
+    if (nextLevel > level) {
+      level = nextLevel;
+      updateLevelDisplay();
+    }
+  }
+
+  function showGameOver() {
+    if (finalScoreElement) {
+      finalScoreElement.textContent = String(score);
+    }
+    if (gameOverElement) {
+      gameOverElement.classList.remove("hidden");
+    }
+  }
+
+  function hideGameOver() {
+    if (gameOverElement) {
+      gameOverElement.classList.add("hidden");
+    }
   }
 
   function createPiece(type = randomPieceType()) {
@@ -229,14 +310,17 @@
   }
 
   function spawnPiece(type) {
-    const piece = createPiece(type);
+    const spawnType = type || nextPieceType || randomPieceType();
+    const piece = createPiece(spawnType);
     if (!piece || !isValidPosition(piece.shape, piece.x, piece.y)) {
       activePiece = null;
       gameOver = true;
+      showGameOver();
       return false;
     }
 
     activePiece = piece;
+    nextPieceType = randomPieceType();
     dropCounter = 0;
     return true;
   }
@@ -291,6 +375,7 @@
       distance++;
     }
 
+    addScore(distance * HARD_DROP_POINTS);
     lockPiece();
     return distance;
   }
@@ -372,6 +457,7 @@
     }
 
     const linesCleared = clearLines();
+    handleLinesCleared(linesCleared);
     activePiece = null;
     spawnPiece();
     return linesCleared;
@@ -384,7 +470,7 @@
 
     dropCounter += delta;
 
-    if (dropCounter >= DROP_INTERVAL) {
+    if (dropCounter >= getDropInterval()) {
       dropCounter = 0;
       if (!moveDown()) {
         lockPiece();
@@ -396,6 +482,76 @@
     nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
     nextCtx.fillStyle = "#0b0d14";
     nextCtx.fillRect(0, 0, nextCanvas.width, nextCanvas.height);
+
+    if (!nextPieceType) {
+      return;
+    }
+
+    const definition = TETROMINOES[nextPieceType];
+    if (!definition) {
+      return;
+    }
+
+    const shape = definition.shape;
+    let minRow = Infinity;
+    let maxRow = -Infinity;
+    let minCol = Infinity;
+    let maxCol = -Infinity;
+
+    for (let row = 0; row < shape.length; row++) {
+      for (let col = 0; col < shape[row].length; col++) {
+        if (shape[row][col]) {
+          minRow = Math.min(minRow, row);
+          maxRow = Math.max(maxRow, row);
+          minCol = Math.min(minCol, col);
+          maxCol = Math.max(maxCol, col);
+        }
+      }
+    }
+
+    if (minRow === Infinity) {
+      return;
+    }
+
+    const cellSize = 24;
+    const width = (maxCol - minCol + 1) * cellSize;
+    const height = (maxRow - minRow + 1) * cellSize;
+    const offsetX = (nextCanvas.width - width) / 2;
+    const offsetY = (nextCanvas.height - height) / 2;
+
+    for (let row = minRow; row <= maxRow; row++) {
+      for (let col = minCol; col <= maxCol; col++) {
+        if (shape[row][col]) {
+          drawCell(
+            nextCtx,
+            offsetX + (col - minCol) * cellSize,
+            offsetY + (row - minRow) * cellSize,
+            definition.color,
+            cellSize
+          );
+        }
+      }
+    }
+  }
+
+  function restartGame() {
+    for (let row = 0; row < ROWS; row++) {
+      board[row].fill(null);
+    }
+
+    score = 0;
+    lines = 0;
+    level = 1;
+    gameOver = false;
+    dropCounter = 0;
+    lastTime = 0;
+    activePiece = null;
+    nextPieceType = randomPieceType();
+
+    hideGameOver();
+    updateHud();
+    spawnPiece();
+    render();
   }
 
   function render() {
@@ -467,12 +623,17 @@
     event.preventDefault();
   });
 
+  if (restartButton) {
+    restartButton.addEventListener("click", restartGame);
+  }
+
   // Expose helpers so pieces can be drawn and tested from the console.
   window.Tetris = {
     COLS,
     ROWS,
     BLOCK_SIZE,
     DROP_INTERVAL,
+    LINE_SCORES,
     TETROMINOES,
     createBoard,
     createPiece,
@@ -493,6 +654,8 @@
     lockPiece,
     update,
     render,
+    restartGame,
+    getDropInterval,
     board,
     get activePiece() {
       return activePiece;
@@ -500,8 +663,22 @@
     get gameOver() {
       return gameOver;
     },
+    get score() {
+      return score;
+    },
+    get level() {
+      return level;
+    },
+    get lines() {
+      return lines;
+    },
+    get nextPieceType() {
+      return nextPieceType;
+    },
   };
 
+  nextPieceType = randomPieceType();
+  updateHud();
   spawnPiece();
   render();
   requestAnimationFrame(loop);
