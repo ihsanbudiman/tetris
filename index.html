@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tetris</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="game-shell">
+    <h1 class="game-title">Tetris</h1>
+    <div class="game-layout">
+      <section class="playfield-panel" aria-label="Playfield">
+        <canvas id="playfield" width="300" height="600" aria-label="Tetris playfield"></canvas>
+      </section>
+
+      <aside class="side-panels">
+        <section class="panel">
+          <h2 class="panel-label">Score</h2>
+          <p id="score" class="panel-value">0</p>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-label">Level</h2>
+          <p id="level" class="panel-value">1</p>
+        </section>
+
+        <section class="panel">
+          <h2 class="panel-label">Next</h2>
+          <canvas id="next-piece" width="120" height="120" aria-label="Next piece preview"></canvas>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
