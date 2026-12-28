@@ -4,6 +4,23 @@
   const COLS = 10;
   const ROWS = 20;
   const BLOCK_SIZE = 30;
+  const DROP_INTERVAL = 800;
+
+  const WALL_KICKS = [
+    [0, 0],
+    [-1, 0],
+    [1, 0],
+    [-2, 0],
+    [2, 0],
+    [0, -1],
+    [-1, -1],
+    [1, -1],
+    [0, 1],
+    [-1, 1],
+    [1, 1],
+    [-2, -1],
+    [2, -1],
+  ];
 
   const COLORS = {
     I: "#00f0f0",
@@ -159,6 +176,221 @@
   const nextCtx = nextCanvas.getContext("2d");
 
   const board = createBoard();
+  const PIECE_TYPES = Object.keys(SHAPES);
+
+  let activePiece = null;
+  let gameOver = false;
+  let dropCounter = 0;
+  let lastTime = 0;
+
+  function randomPieceType() {
+    return PIECE_TYPES[Math.floor(Math.random() * PIECE_TYPES.length)];
+  }
+
+  function createPiece(type = randomPieceType()) {
+    const definition = TETROMINOES[type];
+    if (!definition) {
+      return null;
+    }
+
+    const shape = definition.shape.map((row) => row.slice());
+    const width = shape[0].length;
+
+    return {
+      type: definition.type,
+      color: definition.color,
+      shape,
+      x: Math.floor((COLS - width) / 2),
+      y: 0,
+    };
+  }
+
+  function isValidPosition(shape, gridX, gridY) {
+    for (let row = 0; row < shape.length; row++) {
+      for (let col = 0; col < shape[row].length; col++) {
+        if (!shape[row][col]) {
+          continue;
+        }
+
+        const boardX = gridX + col;
+        const boardY = gridY + row;
+
+        if (boardX < 0 || boardX >= COLS || boardY < 0 || boardY >= ROWS) {
+          return false;
+        }
+
+        if (board[boardY][boardX]) {
+          return false;
+        }
+      }
+    }
+
+    return true;
+  }
+
+  function spawnPiece(type) {
+    const piece = createPiece(type);
+    if (!piece || !isValidPosition(piece.shape, piece.x, piece.y)) {
+      activePiece = null;
+      gameOver = true;
+      return false;
+    }
+
+    activePiece = piece;
+    dropCounter = 0;
+    return true;
+  }
+
+  function movePiece(dx, dy) {
+    if (!activePiece || gameOver) {
+      return false;
+    }
+
+    if (!isValidPosition(activePiece.shape, activePiece.x + dx, activePiece.y + dy)) {
+      return false;
+    }
+
+    activePiece.x += dx;
+    activePiece.y += dy;
+    return true;
+  }
+
+  function moveLeft() {
+    return movePiece(-1, 0);
+  }
+
+  function moveRight() {
+    return movePiece(1, 0);
+  }
+
+  function moveDown() {
+    return movePiece(0, 1);
+  }
+
+  function softDrop() {
+    if (!activePiece || gameOver) {
+      return false;
+    }
+
+    if (moveDown()) {
+      dropCounter = 0;
+      return true;
+    }
+
+    lockPiece();
+    return false;
+  }
+
+  function hardDrop() {
+    if (!activePiece || gameOver) {
+      return 0;
+    }
+
+    let distance = 0;
+    while (moveDown()) {
+      distance++;
+    }
+
+    lockPiece();
+    return distance;
+  }
+
+  function rotateMatrix(shape, direction) {
+    const rows = shape.length;
+    const cols = shape[0].length;
+    const rotated = Array.from({ length: cols }, () => Array(rows).fill(0));
+
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        if (direction >= 0) {
+          rotated[col][rows - 1 - row] = shape[row][col];
+        } else {
+          rotated[cols - 1 - col][row] = shape[row][col];
+        }
+      }
+    }
+
+    return rotated;
+  }
+
+  function rotate(direction = 1) {
+    if (!activePiece || gameOver) {
+      return false;
+    }
+
+    const rotated = rotateMatrix(activePiece.shape, direction);
+
+    for (const [dx, dy] of WALL_KICKS) {
+      const nextX = activePiece.x + dx;
+      const nextY = activePiece.y + dy;
+
+      if (isValidPosition(rotated, nextX, nextY)) {
+        activePiece.shape = rotated;
+        activePiece.x = nextX;
+        activePiece.y = nextY;
+        return true;
+      }
+    }
+
+    return false;
+  }
+
+  function clearLines() {
+    let linesCleared = 0;
+
+    for (let row = ROWS - 1; row >= 0; row--) {
+      if (board[row].every((cell) => cell !== null)) {
+        board.splice(row, 1);
+        board.unshift(Array(COLS).fill(null));
+        linesCleared++;
+        row++;
+      }
+    }
+
+    return linesCleared;
+  }
+
+  function lockPiece() {
+    if (!activePiece) {
+      return 0;
+    }
+
+    const { shape, x, y, color } = activePiece;
+
+    for (let row = 0; row < shape.length; row++) {
+      for (let col = 0; col < shape[row].length; col++) {
+        if (!shape[row][col]) {
+          continue;
+        }
+
+        const boardX = x + col;
+        const boardY = y + row;
+        if (boardX >= 0 && boardX < COLS && boardY >= 0 && boardY < ROWS) {
+          board[boardY][boardX] = color;
+        }
+      }
+    }
+
+    const linesCleared = clearLines();
+    activePiece = null;
+    spawnPiece();
+    return linesCleared;
+  }
+
+  function update(delta) {
+    if (gameOver || !activePiece) {
+      return;
+    }
+
+    dropCounter += delta;
+
+    if (dropCounter >= DROP_INTERVAL) {
+      dropCounter = 0;
+      if (!moveDown()) {
+        lockPiece();
+      }
+    }
+  }
 
   function renderNextPreview() {
     nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
@@ -168,28 +400,109 @@
 
   function render() {
     drawBoard(playfieldCtx, board);
+
+    if (activePiece) {
+      drawPiece(
+        playfieldCtx,
+        activePiece,
+        activePiece.x,
+        activePiece.y,
+        activePiece.color
+      );
+    }
+
     renderNextPreview();
   }
 
-  function loop() {
+  function loop(timestamp) {
+    if (!lastTime) {
+      lastTime = timestamp;
+    }
+
+    const delta = Math.min(timestamp - lastTime, 100);
+    lastTime = timestamp;
+
+    update(delta);
     render();
     requestAnimationFrame(loop);
   }
 
-  // Expose helpers so pieces can be drawn manually for testing in the console.
+  window.addEventListener("keydown", (event) => {
+    switch (event.key) {
+      case "ArrowLeft":
+      case "a":
+      case "A":
+        moveLeft();
+        break;
+      case "ArrowRight":
+      case "d":
+      case "D":
+        moveRight();
+        break;
+      case "ArrowDown":
+      case "s":
+      case "S":
+        softDrop();
+        break;
+      case "ArrowUp":
+      case "w":
+      case "W":
+      case "x":
+      case "X":
+        rotate(1);
+        break;
+      case "z":
+      case "Z":
+        rotate(-1);
+        break;
+      case " ":
+        if (!event.repeat) {
+          hardDrop();
+        }
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+  });
+
+  // Expose helpers so pieces can be drawn and tested from the console.
   window.Tetris = {
     COLS,
     ROWS,
     BLOCK_SIZE,
+    DROP_INTERVAL,
     TETROMINOES,
     createBoard,
+    createPiece,
     drawCell,
     drawBoard,
     drawPiece,
+    isValidPosition,
+    rotateMatrix,
+    spawnPiece,
+    movePiece,
+    moveLeft,
+    moveRight,
+    moveDown,
+    softDrop,
+    hardDrop,
+    rotate,
+    clearLines,
+    lockPiece,
+    update,
     render,
     board,
+    get activePiece() {
+      return activePiece;
+    },
+    get gameOver() {
+      return gameOver;
+    },
   };
 
+  spawnPiece();
   render();
   requestAnimationFrame(loop);
 })();
