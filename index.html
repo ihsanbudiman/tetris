@@ -12,6 +12,11 @@
     <div class="game-layout">
       <section class="playfield-panel" aria-label="Playfield">
         <canvas id="playfield" width="300" height="600" aria-label="Tetris playfield"></canvas>
+        <div id="game-over" class="game-over hidden" role="dialog" aria-modal="true" aria-labelledby="game-over-title">
+          <h2 id="game-over-title" class="game-over-title">Game Over</h2>
+          <p class="game-over-score">Final score: <span id="final-score">0</span></p>
+          <button id="restart" class="restart-button" type="button">Restart</button>
+        </div>
       </section>
 
       <aside class="side-panels">
