@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tetris</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand"><span class="logo" aria-hidden="true">▦</span> Tetris</div>
+      <nav class="mode-nav" aria-label="Game mode">
+        <button id="single-btn" class="nav-btn active" type="button">Single Player</button>
+        <button id="online-btn" class="nav-btn" type="button">Play Online</button>
+      </nav>
+    </header>
+
+    <main>
+      <div id="lobby" class="lobby hidden">
+        <div class="lobby-card">
+          <h2>Online Versus</h2>
+          <p class="lobby-intro">Play at the same time against a friend. Clearing lines sends garbage rows to your opponent, and the first player to top out loses.</p>
+
+          <div class="lobby-section">
+            <button id="create-room-btn" class="primary-btn" type="button">Create Room</button>
+            <div id="room-info" class="room-info hidden">
+              <p>Room code: <strong id="room-code"></strong></p>
+              <p class="hint">Share this invite link:</p>
+              <div class="invite-row">
+                <input id="invite-link" type="text" readonly aria-label="Invite link">
+                <button id="copy-link-btn" type="button">Copy</button>
+              </div>
+              <p id="waiting-text" class="waiting-text">Waiting for opponent...</p>
+            </div>
+          </div>
+
+          <div class="divider"><span>or</span></div>
+
+          <form id="join-form" class="join-form">
+            <input id="join-code" maxlength="6" placeholder="ROOM CODE" autocomplete="off" aria-label="Room code">
+            <button type="submit">Join Room</button>
+          </form>
+
+          <p id="lobby-message" class="message" role="status"></p>
+        </div>
+      </div>
+
+      <section id="game-shell" class="game-shell">
+        <div class="playfield-column">
+          <div class="panel-label">You <span id="you-status" class="status-pill"></span></div>
+          <div class="canvas-wrap">
+            <canvas id="board" width="300" height="600" aria-label="Your playfield"></canvas>
+            <div id="game-overlay" class="board-overlay hidden">
+              <h2 id="overlay-title">Game Over</h2>
+              <p id="overlay-score"></p>
+              <button id="overlay-btn" class="primary-btn" type="button">Play Again</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="side-panel">
+          <div class="stat"><span>Score</span><strong id="score">0</strong></div>
+          <div class="stat"><span>Level</span><strong id="level">1</strong></div>
+          <div class="stat"><span>Lines</span><strong id="lines">0</strong></div>
+          <div class="next-panel">
+            <span>Next</span>
+            <canvas id="next" width="120" height="120" aria-label="Next piece"></canvas>
+          </div>
+          <div id="incoming-garbage" class="incoming hidden">
+            Incoming garbage: <strong id="incoming-count">0</strong>
+          </div>
+          <div class="controls">
+            <h3>Controls</h3>
+            <p><kbd>←</kbd><kbd>→</kbd> Move</p>
+            <p><kbd>↓</kbd> Soft drop</p>
+            <p><kbd>Space</kbd> Hard drop</p>
+            <p><kbd>↑</kbd> / <kbd>X</kbd> Rotate</p>
+            <p><kbd>Z</kbd> Rotate CCW</p>
+          </div>
+          <button id="restart-btn" class="secondary-btn" type="button">Restart</button>
+        </aside>
+
+        <div id="opponent-panel" class="playfield-column opponent hidden">
+          <div class="panel-label">Opponent <span id="opponent-status" class="status-pill"></span></div>
+          <div class="canvas-wrap small">
+            <canvas id="opponent-board" width="150" height="300" aria-label="Opponent playfield"></canvas>
+          </div>
+          <div class="opponent-stats">
+            <span>Score <strong id="opponent-score">0</strong></span>
+            <span>Lines <strong id="opponent-lines">0</strong></span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/tetris-core.js"></script>
+  <script src="js/multiplayer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

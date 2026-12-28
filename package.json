@@ -1,0 +1,10 @@
+{
+  "name": "tetris",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dependency-free browser Tetris with online versus mode",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}
