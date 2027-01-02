@@ -77,17 +77,14 @@ function makeGarbageRows(count, rng) {
 }
 
 function isRestingPlacement(board, cells, x, y) {
-  const occupied = new Set(cells.map(([cx, cy]) => `${x + cx},${y + cy}`));
   for (const [cx, cy] of cells) {
     const px = x + cx;
     const py = y + cy;
-    const below = py + 1;
-    if (below >= ROWS) continue;
-    if (board[below][px] !== 0) continue;
-    if (occupied.has(`${px},${below}`)) continue;
-    return false;
+    if (py + 1 >= ROWS || board[py + 1][px] !== 0) {
+      return true;
+    }
   }
-  return true;
+  return false;
 }
 
 /**

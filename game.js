@@ -480,7 +480,13 @@
           score = message.state.score;
           level = message.state.level;
           pendingGarbage = message.state.pendingGarbage || [];
-          if (!active && !gameOver && !matchOver) spawnFromNext();
+          // The rejected lock may have spawned the active piece against the
+          // wrong board, so discard it and spawn from the restored state.
+          active = null;
+          if (!matchOver) {
+            gameOver = false;
+            spawnFromNext();
+          }
           updateHud();
           render();
         }

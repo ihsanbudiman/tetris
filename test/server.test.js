@@ -138,6 +138,38 @@ test("validateLock accepts a legal line clear followed by acknowledged garbage",
   assert.equal(validateLock(previous, reported, 1, garbage), true);
 });
 
+test("validateLock accepts a flat-bottom T resting on the empty floor", () => {
+  const previous = createEmptyBoard();
+  const reported = createEmptyBoard();
+  // Upright T: stem at (4, 18), flat bar along the floor at columns 3-5.
+  reported[18][4] = 3;
+  reported[19][3] = 3;
+  reported[19][4] = 3;
+  reported[19][5] = 3;
+  assert.equal(validateLock(previous, reported, 0, []), true);
+});
+
+test("validateLock accepts a T resting on its stem with overhanging arms", () => {
+  const previous = createEmptyBoard();
+  const reported = createEmptyBoard();
+  // Upside-down T: stem at (4, 19), arms over empty cells at row 18.
+  reported[18][3] = 3;
+  reported[18][4] = 3;
+  reported[18][5] = 3;
+  reported[19][4] = 3;
+  assert.equal(validateLock(previous, reported, 0, []), true);
+});
+
+test("validateLock accepts a horizontal I bridging a gap supported at both ends", () => {
+  const previous = createEmptyBoard();
+  previous[19][3] = 1;
+  previous[19][6] = 1;
+  const reported = previous.map((row) => row.slice());
+  // Horizontal I at row 18, columns 3-6, with empty cells below columns 4-5.
+  for (let x = 3; x <= 6; x++) reported[18][x] = 1;
+  assert.equal(validateLock(previous, reported, 0, []), true);
+});
+
 test("validateLock rejects inflated and impossible line clear counts", () => {
   const previous = boardWithBottomRow();
   const reported = oneLineClearResult();
