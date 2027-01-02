@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tetris</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <h1>Tetris</h1>
+      <p class="hint">Arrows / WASD to move &amp; rotate · Space to hard drop</p>
+    </header>
+
+    <section class="game-shell">
+      <aside class="panel">
+        <h2>You</h2>
+        <div class="stat"><span>Score</span><strong id="score">0</strong></div>
+        <div class="stat"><span>Level</span><strong id="level">1</strong></div>
+        <div class="stat"><span>Lines</span><strong id="lines">0</strong></div>
+        <div class="stat"><span>Incoming garbage</span><strong id="pending-garbage">0</strong></div>
+        <h2>Next</h2>
+        <canvas id="next" width="120" height="120"></canvas>
+      </aside>
+
+      <div class="playfield-wrap">
+        <canvas id="board" width="300" height="600"></canvas>
+        <div id="game-over" class="overlay hidden">
+          <h2 id="game-over-title">Game Over</h2>
+          <p id="game-over-message"></p>
+          <div class="overlay-actions">
+            <button id="restart-button" type="button">Restart</button>
+            <button id="lobby-button" type="button">Back to lobby</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel opponent-panel">
+        <h2>Opponent</h2>
+        <div class="stat"><span>Score</span><strong id="opponent-score">0</strong></div>
+        <canvas id="opponent-board" width="150" height="300"></canvas>
+      </aside>
+    </section>
+
+    <section id="lobby" class="overlay lobby-overlay">
+      <div class="lobby-card">
+        <h2>Play Tetris</h2>
+        <button id="solo-button" type="button">Play solo</button>
+        <hr>
+        <button id="create-button" type="button">Create online room</button>
+        <div class="join-row">
+          <input id="join-code" type="text" maxlength="4" placeholder="ROOM" autocomplete="off">
+          <button id="join-button" type="button">Join room</button>
+        </div>
+        <p id="lobby-status" class="status" role="status"></p>
+        <div id="room-info" class="room-info hidden">
+          <span>Invite link:</span>
+          <code id="invite-link"></code>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="tetrominoes.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
